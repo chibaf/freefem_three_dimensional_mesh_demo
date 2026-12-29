@@ -1,0 +1,31 @@
+load "msh3"
+load "iovtk"   // optional: for savevtk / ParaView
+
+real rIn = 0.2, rOut = 0.5;
+real zMin = 0.5, zMax = 2.5;
+int nCirc = 40, nLayers = 30;
+
+// 2D annular cross-section (opposite orientations create the hole)
+border Outer(t=0, 2*pi) { x = rOut*cos(t); y = rOut*sin(t); label = 1; }
+border Inner(t=0, 2*pi) { x = rIn*cos(t);  y = rIn*sin(t);  label = 2; }
+
+mesh Th2 = buildmesh(Outer(nCirc) + Inner(-nCirc));
+
+// Extrude into 3D tetrahedral mesh
+// labelmid maps 2D boundary labels -> 3D side wall labels
+int[int] rmid    = [1, 1, 2, 2];
+int[int] rup     = [0, 3];
+int[int] rdown   = [0, 4];
+int[int] rregion = [0, 10];
+
+mesh3 Th3 = buildlayers(
+    Th2, nLayers,
+    zbound = [zMin, zMax],
+    labelmid = rmid,
+    reffaceup = rup,
+    reffacelow = rdown,
+    region = rregion
+);
+
+plot(Th3, wait=true, cmm="3D Tube");
+

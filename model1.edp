@@ -1,0 +1,129 @@
+load "msh3"
+load "medit"
+
+real R = 1.5;
+real zmin = 0.0, zmax = 1.0;
+int nlayer1 = 40;
+//   Top cyl
+// 2D cross-section border (label 1 = outer circumference)
+border C(t = 0, 2*pi) { x = R*cos(t); y = R*sin(t); label = 1; }
+mesh Baseh1 = buildmesh(C(40));
+// Boundary label remapping for buildlayers:
+// [oldLabel, newLabel, oldLabel, newLabel, ...]
+int[int] rmid1 = [1, 3];       // Side wall -> label 3
+int[int] rdown1 = [0, 2];      // Bottom cap -> label 2
+int[int] rup1 = [0, 4];        // Top cap -> label 4
+
+mesh3 Top = buildlayers(
+    Baseh1, nlayer1,
+    zbound = [zmin, zmax],
+    labelmid = rmid1,
+    reffacelow = rdown1,
+    reffaceup = rup1
+);
+//plot(Top, wait = true, cmm = "top 3D Cylinder");
+
+//   Bottom cyl
+// 2D cross-section border (label 1 = outer circumference)
+zmin = 3.0; zmax = 4.0;
+border C2(t = 0, 2*pi) { x = R*cos(t); y = R*sin(t); label = 1; }
+mesh Baseh2 = buildmesh(C2(40));
+
+// Boundary label remapping for buildlayers:
+// [oldLabel, newLabel, oldLabel, newLabel, ...]
+int[int] rmid2 = [1, 3];       // Side wall -> label 3
+int[int] rdown2 = [0, 2];      // Bottom cap -> label 2
+int[int] rup2 = [0, 4];        // Top cap -> label 4
+
+mesh3 Bottom = buildlayers(
+    Baseh2, nlayer1,
+    zbound = [zmin, zmax],
+    labelmid = rmid2,
+    reffacelow = rdown2,
+    reffaceup = rup2
+);
+//plot(Bottom, wait = true, cmm = "bottom 3D Cylinder");
+
+//   Center cyl
+// 2D cross-section border (label 1 = outer circumference)
+R=0.5;
+zmin = 1.0; zmax = 3.0;
+border C3(t = 0, 2*pi) { x = R*cos(t); y = R*sin(t); label = 1; }
+mesh Baseh3 = buildmesh(C3(40));
+
+// Boundary label remapping for buildlayers:
+// [oldLabel, newLabel, oldLabel, newLabel, ...]
+int[int] rmid3 = [1, 3];       // Side wall -> label 3
+int[int] rdown3 = [0, 2];      // Bottom cap -> label 2
+int[int] rup3 = [0, 4];        // Top cap -> label 4
+
+int nlayer2=10;
+mesh3 Center = buildlayers(
+    Baseh3, nlayer2,
+    zbound = [zmin, zmax],
+    labelmid = rmid3,
+    reffacelow = rdown3,
+    reffaceup = rup3
+);
+//plot(Center, wait = true, cmm = "center 3D Cylinder ");
+
+// outside tube
+int nLayero=10;
+real rIn = 1, rOut = 1.5;
+real zMin = 1., zMax = 3.;
+int nCirc = 40, nLayers = 30;
+// 2D annular cross-section (opposite orientations create the hole)
+border Outer(t=0, 2*pi) { x = rOut*cos(t); y = rOut*sin(t); label = 1; }
+border Inner(t=0, 2*pi) { x = rIn*cos(t);  y = rIn*sin(t);  label = 2; }
+
+mesh Tho = buildmesh(Outer(nCirc) + Inner(-nCirc));
+
+// Extrude into 3D tetrahedral mesh
+// labelmid maps 2D boundary labels -> 3D side wall labels
+int[int] rmido    = [1, 1, 2, 2];
+int[int] rupo     = [0, 3];
+int[int] rdowno   = [0, 4];
+int[int] rregiono = [0, 10];
+
+mesh3 Fluid0 = buildlayers(
+    Tho, nLayero,
+    zbound = [zMin, zMax],
+    labelmid = rmido,
+    reffaceup = rupo,
+    reffacelow = rdowno,
+    region = rregiono
+);
+//plot(Fluid, wait=true, cmm="3D Fluid 1");
+
+// Shraud 
+int nLayeri=10;
+real rIni = 0.5, rOuti = 1.;
+real zMini = 1., zMaxi = 3.;
+int nCirci = 40, nLayersi = 30;
+// 2D annular cross-section (opposite orientations create the hole)
+border Outer2b(t=0, 2*pi) { x = rOuti*cos(t); y = rOuti*sin(t); label = 1; }
+border Inner2b(t=0, 2*pi) { x = rIni*cos(t);  y = rIni*sin(t);  label = 2; }
+//
+mesh Th3b = buildmesh(Outer2b(nCirci) + Inner2b(-nCirci));
+//
+// Extrude into 3D tetrahedral mesh
+// labelmid maps 2D boundary labels -> 3D side wall labels
+int[int] rmidi    = [1, 1, 2, 2];
+int[int] rupi     = [0, 3];
+int[int] rdowni   = [0, 4];
+int[int] rregioni = [0, 10];
+
+mesh3 Shraud = buildlayers(
+    Th3b, nLayero,
+    zbound = [zMini, zMaxi],
+    labelmid = rmidi,
+    reffaceup = rupi,
+    reffacelow = rdowni,
+    region = rregioni
+);
+//plot(Shraud, wait=true, cmm="3D Shraud 2");
+mesh3 Fluid=Top+Bottom+Center+Fluid0;
+plot(Fluid, wait=true, cmm="3D Fluid 2");
+mesh3 Domain=Fluid+Shraud;
+plot(Domain, wait=true, cmm="3D Domain 2");
+
