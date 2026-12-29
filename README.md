@@ -8,3 +8,7 @@
 
 ## tube3d.edp
 <img width="981" height="666" alt="image" src="https://github.com/user-attachments/assets/524e89cf-6b6b-4769-ac18-01677024bc67" />
+
+## References
+FreeFEM - An open-source PDE Solver using the Finite Element Method  
+https://freefem.org
